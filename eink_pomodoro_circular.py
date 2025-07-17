@@ -231,12 +231,18 @@ def draw_main_screen(image, draw, font24, font18, font15, timer):
     # Clear the image
     draw.rectangle([(0, 0), (122, 250)], fill=255)
     
+    # Screen center
+    screen_center_x = 61  # 122 / 2
+    
     # Title
-    draw.text((20, 5), "Pomodoro", font=font18, fill=0)
+    title_text = "Pomodoro"
+    title_width = draw.textlength(title_text, font=font18)
+    title_x = screen_center_x - title_width // 2
+    draw.text((title_x, 5), title_text, font=font18, fill=0)
     
     # Circular progress indicator
-    center_x, center_y = 61, 60  # Center of the circle
-    radius = 35
+    center_x, center_y = screen_center_x, 55  # Moved up slightly
+    radius = 32  # Slightly smaller
     progress_ratio = timer.get_progress_ratio()
     
     draw_simple_circular_progress(draw, center_x, center_y, radius, progress_ratio)
@@ -252,14 +258,17 @@ def draw_main_screen(image, draw, font24, font18, font15, timer):
     # State display below the circle
     state_text = timer.get_state_display()
     state_width = draw.textlength(state_text, font=font15)
-    state_x = center_x - state_width // 2
-    draw.text((state_x, 110), state_text, font=font15, fill=0)
+    state_x = screen_center_x - state_width // 2
+    # Ensure text doesn't go off screen
+    state_x = max(2, min(state_x, 120 - state_width))
+    draw.text((state_x, 100), state_text, font=font15, fill=0)
     
     # Progress info
     progress_text = timer.get_progress_info()
     progress_width = draw.textlength(progress_text, font=font15)
-    progress_x = center_x - progress_width // 2
-    draw.text((progress_x, 130), progress_text, font=font15, fill=0)
+    progress_x = screen_center_x - progress_width // 2
+    progress_x = max(2, min(progress_x, 120 - progress_width))
+    draw.text((progress_x, 120), progress_text, font=font15, fill=0)
     
     # Buttons based on current state
     if timer.current_state == "ready":
@@ -267,14 +276,14 @@ def draw_main_screen(image, draw, font24, font18, font15, timer):
         draw.rectangle([(10, 150), (112, 180)], outline=0, width=2)
         start_text = "Start Work"
         start_width = draw.textlength(start_text, font=font15)
-        start_x = 61 - start_width // 2
+        start_x = screen_center_x - start_width // 2
         draw.text((start_x, 160), start_text, font=font15, fill=0)
         
         # Reset button
         draw.rectangle([(10, 190), (112, 220)], outline=0, width=2)
         reset_text = "Reset"
         reset_width = draw.textlength(reset_text, font=font15)
-        reset_x = 61 - reset_width // 2
+        reset_x = screen_center_x - reset_width // 2
         draw.text((reset_x, 200), reset_text, font=font15, fill=0)
         
     else:
@@ -282,21 +291,21 @@ def draw_main_screen(image, draw, font24, font18, font15, timer):
         pause_text = "Resume" if not timer.is_running else "Pause"
         draw.rectangle([(10, 150), (112, 180)], outline=0, width=2)
         pause_width = draw.textlength(pause_text, font=font15)
-        pause_x = 61 - pause_width // 2
+        pause_x = screen_center_x - pause_width // 2
         draw.text((pause_x, 160), pause_text, font=font15, fill=0)
         
         # Skip button
         draw.rectangle([(10, 190), (112, 220)], outline=0, width=2)
         skip_text = "Skip"
         skip_width = draw.textlength(skip_text, font=font15)
-        skip_x = 61 - skip_width // 2
+        skip_x = screen_center_x - skip_width // 2
         draw.text((skip_x, 200), skip_text, font=font15, fill=0)
         
         # Reset button (smaller, at bottom)
         draw.rectangle([(30, 225), (92, 245)], outline=0, width=1)
         reset_text = "Reset"
         reset_width = draw.textlength(reset_text, font=font15)
-        reset_x = 61 - reset_width // 2
+        reset_x = screen_center_x - reset_width // 2
         draw.text((reset_x, 230), reset_text, font=font15, fill=0)
 
 def draw_celebration_screen(image, draw, font24, font15, timer):
@@ -431,7 +440,7 @@ try:
             k = 0
             j += 1
             print("*** Overtime Refresh ***")
-        elif j > 50 or SelfFlag:
+        elif j > 5000 or SelfFlag:
             SelfFlag = 0
             j = 0
             epd.init(epd.FULL_UPDATE)
