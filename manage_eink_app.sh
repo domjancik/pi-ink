@@ -3,10 +3,30 @@
 # E-ink Application Manager Script
 # Manages e-ink touch screen applications by ensuring only one runs at a time
 
-# Configuration
-PI_HOST="pi@192.168.1.188"
-PI_PASSWORD="securityrisk"
-REMOTE_EXAMPLES_DIR="Touch_e-Paper_Code/python/examples"
+# Load configuration from pi_config.json
+CONFIG_FILE="pi_config.json"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Check if config file exists
+if [ ! -f "$SCRIPT_DIR/$CONFIG_FILE" ]; then
+    echo "❌ Error: Configuration file $CONFIG_FILE not found"
+    echo "Please ensure pi_config.json exists or use deploy_to_pi_config.sh instead"
+    exit 1
+fi
+
+# Check if jq is available
+if ! command -v jq &> /dev/null; then
+    echo "❌ Error: jq is required but not installed"
+    echo "Please install jq with: brew install jq"
+    echo "Or use deploy_to_pi_config.sh instead"
+    exit 1
+fi
+
+# Load configuration
+PI_HOST=$(jq -r '.pi_connection.host' "$SCRIPT_DIR/$CONFIG_FILE")
+PI_PASSWORD=$(jq -r '.pi_connection.password' "$SCRIPT_DIR/$CONFIG_FILE")
+REMOTE_EXAMPLES_DIR=$(jq -r '.pi_connection.examples_dir' "$SCRIPT_DIR/$CONFIG_FILE")
+SSH_OPTS=$(jq -r '.pi_connection.ssh_options' "$SCRIPT_DIR/$CONFIG_FILE")
 
 # Available applications
 APPS=(
