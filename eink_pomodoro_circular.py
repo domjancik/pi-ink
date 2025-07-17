@@ -228,21 +228,24 @@ def pthread_irq():
 
 def draw_main_screen(image, draw, font24, font18, font15, timer):
     """Draw the main pomodoro screen with circular progress"""
-    # Clear the image
-    draw.rectangle([(0, 0), (122, 250)], fill=255)
+    # Clear the image (actual dimensions are 250x122)
+    draw.rectangle([(0, 0), (250, 122)], fill=255)
     
-    # Screen center
-    screen_center_x = 61  # 122 / 2
+    # Screen dimensions and margins
+    screen_width = 250
+    screen_height = 122
+    margin = 10
+    screen_center_x = screen_width // 2
     
     # Title
     title_text = "Pomodoro"
-    title_width = draw.textlength(title_text, font=font18)
+    title_width = draw.textlength(title_text, font=font15)  # Use smaller font
     title_x = screen_center_x - title_width // 2
-    draw.text((title_x, 5), title_text, font=font18, fill=0)
+    draw.text((title_x, 10), title_text, font=font15, fill=0)
     
-    # Circular progress indicator
-    center_x, center_y = screen_center_x, 55  # Moved up slightly
-    radius = 32  # Slightly smaller
+    # Circular progress indicator - moved up and made smaller
+    center_x, center_y = screen_center_x, 45
+    radius = 25  # Smaller radius
     progress_ratio = timer.get_progress_ratio()
     
     draw_simple_circular_progress(draw, center_x, center_y, radius, progress_ratio)
@@ -255,58 +258,73 @@ def draw_main_screen(image, draw, font24, font18, font15, timer):
     text_y = center_y - 8
     draw.text((text_x, text_y), time_text, font=font15, fill=0)
     
-    # State display below the circle
+    # State display below the circle - abbreviated for space
     state_text = timer.get_state_display()
+    # Abbreviate long state names to fit
+    state_abbreviations = {
+        "Ready to Focus": "Ready",
+        "Work Session": "Working",
+        "Short Break": "Break",
+        "Long Break": "Long Break"
+    }
+    state_text = state_abbreviations.get(state_text, state_text)
+    
     state_width = draw.textlength(state_text, font=font15)
     state_x = screen_center_x - state_width // 2
     # Ensure text doesn't go off screen
-    state_x = max(2, min(state_x, 120 - state_width))
-    draw.text((state_x, 100), state_text, font=font15, fill=0)
+    state_x = max(margin, min(state_x, screen_width - margin - state_width))
+    draw.text((state_x, 80), state_text, font=font15, fill=0)
     
-    # Progress info
-    progress_text = timer.get_progress_info()
+    # Progress info - abbreviated
+    progress_text = f"#{timer.pomodoros_completed}"  # Shorter format
     progress_width = draw.textlength(progress_text, font=font15)
     progress_x = screen_center_x - progress_width // 2
-    progress_x = max(2, min(progress_x, 120 - progress_width))
-    draw.text((progress_x, 120), progress_text, font=font15, fill=0)
+    progress_x = max(margin, min(progress_x, screen_width - margin - progress_width))
+    draw.text((progress_x, 100), progress_text, font=font15, fill=0)
     
-    # Buttons based on current state
+    # Buttons based on current state - more compact layout
+    button_width = 100
+    button_height = 25
+    button_start_x = screen_center_x - button_width // 2
+    
     if timer.current_state == "ready":
         # Start button
-        draw.rectangle([(10, 150), (112, 180)], outline=0, width=2)
-        start_text = "Start Work"
+        draw.rectangle([(button_start_x, 130), (button_start_x + button_width, 130 + button_height)], outline=0, width=2)
+        start_text = "Start"
         start_width = draw.textlength(start_text, font=font15)
         start_x = screen_center_x - start_width // 2
-        draw.text((start_x, 160), start_text, font=font15, fill=0)
+        draw.text((start_x, 138), start_text, font=font15, fill=0)
         
         # Reset button
-        draw.rectangle([(10, 190), (112, 220)], outline=0, width=2)
+        draw.rectangle([(button_start_x, 165), (button_start_x + button_width, 165 + button_height)], outline=0, width=2)
         reset_text = "Reset"
         reset_width = draw.textlength(reset_text, font=font15)
         reset_x = screen_center_x - reset_width // 2
-        draw.text((reset_x, 200), reset_text, font=font15, fill=0)
+        draw.text((reset_x, 173), reset_text, font=font15, fill=0)
         
     else:
         # Pause/Resume button
         pause_text = "Resume" if not timer.is_running else "Pause"
-        draw.rectangle([(10, 150), (112, 180)], outline=0, width=2)
+        draw.rectangle([(button_start_x, 130), (button_start_x + button_width, 130 + button_height)], outline=0, width=2)
         pause_width = draw.textlength(pause_text, font=font15)
         pause_x = screen_center_x - pause_width // 2
-        draw.text((pause_x, 160), pause_text, font=font15, fill=0)
+        draw.text((pause_x, 138), pause_text, font=font15, fill=0)
         
         # Skip button
-        draw.rectangle([(10, 190), (112, 220)], outline=0, width=2)
+        draw.rectangle([(button_start_x, 165), (button_start_x + button_width, 165 + button_height)], outline=0, width=2)
         skip_text = "Skip"
         skip_width = draw.textlength(skip_text, font=font15)
         skip_x = screen_center_x - skip_width // 2
-        draw.text((skip_x, 200), skip_text, font=font15, fill=0)
+        draw.text((skip_x, 173), skip_text, font=font15, fill=0)
         
         # Reset button (smaller, at bottom)
-        draw.rectangle([(30, 225), (92, 245)], outline=0, width=1)
+        small_button_width = 80
+        small_button_start_x = screen_center_x - small_button_width // 2
+        draw.rectangle([(small_button_start_x, 200), (small_button_start_x + small_button_width, 200 + button_height)], outline=0, width=1)
         reset_text = "Reset"
         reset_width = draw.textlength(reset_text, font=font15)
         reset_x = screen_center_x - reset_width // 2
-        draw.text((reset_x, 230), reset_text, font=font15, fill=0)
+        draw.text((reset_x, 208), reset_text, font=font15, fill=0)
 
 def draw_celebration_screen(image, draw, font24, font15, timer):
     """Draw celebration screen for completed pomodoro"""
@@ -462,47 +480,57 @@ try:
             print(f"Touch detected at ({GT_Dev.X[0]}, {GT_Dev.Y[0]})")
             
             if not show_celebration and ReFlag == 0:
+                # Calculate button coordinates (matching the drawing code)
+                button_width = 100
+                button_height = 25
+                button_start_x = 61 - button_width // 2  # screen_center_x - button_width // 2
+                button_end_x = button_start_x + button_width
+                
                 if pomodoro.current_state == "ready":
-                    # Start Work button
-                    if (GT_Dev.X[0] > 10 and GT_Dev.X[0] < 112 and 
-                        GT_Dev.Y[0] > 150 and GT_Dev.Y[0] < 180):
+                    # Start Work button (130-155)
+                    if (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
+                        GT_Dev.Y[0] > 130 and GT_Dev.Y[0] < 155):
                         print("Start Work button pressed!")
                         pomodoro.start_work_session()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
                     
-                    # Reset button
-                    elif (GT_Dev.X[0] > 10 and GT_Dev.X[0] < 112 and 
-                          GT_Dev.Y[0] > 190 and GT_Dev.Y[0] < 220):
+                    # Reset button (165-190)
+                    elif (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
+                          GT_Dev.Y[0] > 165 and GT_Dev.Y[0] < 190):
                         print("Reset button pressed!")
                         pomodoro.reset()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
                         
                 else:  # Timer is running or paused
-                    # Pause/Resume button
-                    if (GT_Dev.X[0] > 10 and GT_Dev.X[0] < 112 and 
-                        GT_Dev.Y[0] > 150 and GT_Dev.Y[0] < 180):
+                    # Pause/Resume button (130-155)
+                    if (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
+                        GT_Dev.Y[0] > 130 and GT_Dev.Y[0] < 155):
                         print("Pause/Resume button pressed!")
                         pomodoro.pause_resume()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
                     
-                    # Skip button
-                    elif (GT_Dev.X[0] > 10 and GT_Dev.X[0] < 112 and 
-                          GT_Dev.Y[0] > 190 and GT_Dev.Y[0] < 220):
+                    # Skip button (165-190)
+                    elif (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
+                          GT_Dev.Y[0] > 165 and GT_Dev.Y[0] < 190):
                         print("Skip button pressed!")
                         pomodoro.skip_session()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
                     
-                    # Reset button (smaller one at bottom)
-                    elif (GT_Dev.X[0] > 30 and GT_Dev.X[0] < 92 and 
-                          GT_Dev.Y[0] > 225 and GT_Dev.Y[0] < 245):
-                        print("Reset button pressed!")
-                        pomodoro.reset()
-                        draw_main_screen(image, draw, font24, font18, font15, pomodoro)
-                        ReFlag = 1
+                    # Reset button (smaller one at bottom) (200-225)
+                    elif True:  # Always check this condition
+                        small_button_width = 80
+                        small_button_start_x = 61 - small_button_width // 2
+                        small_button_end_x = small_button_start_x + small_button_width
+                        if (GT_Dev.X[0] > small_button_start_x and GT_Dev.X[0] < small_button_end_x and 
+                            GT_Dev.Y[0] > 200 and GT_Dev.Y[0] < 225):
+                            print("Reset button pressed!")
+                            pomodoro.reset()
+                            draw_main_screen(image, draw, font24, font18, font15, pomodoro)
+                            ReFlag = 1
                         
             elif show_celebration:
                 # Continue button during celebration
