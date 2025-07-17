@@ -1,11 +1,82 @@
-# Raspberry Pi E-ink Touch Screen Development Pipeline
+# Raspberry Pi E-ink Touch Screen Applications
 
-This directory contains scripts for developing and deploying e-ink touch screen applications to a Raspberry Pi.
+This project contains E-ink touch screen applications for Raspberry Pi, including Pomodoro timers and a ticketing system, with a centralized configuration system for easy deployment and WiFi management.
 
-## Scripts Overview
+## 🚀 Quick Start
 
-### 1. `manage_eink_app.sh` (Recommended)
-The main script for managing e-ink applications. It ensures only one e-ink app runs at a time.
+1. **Setup Configuration**:
+   ```bash
+   # View current configuration
+   ./manage_config.sh show
+   
+   # Update Pi IP address if needed
+   ./manage_config.sh set-ip 192.168.1.100
+   ```
+
+2. **Deploy to Pi**:
+   ```bash
+   # Deploy using configuration file
+   ./deploy_to_pi_config.sh
+   
+   # Or deploy a specific script
+   ./deploy_to_pi_config.sh eink_pomodoro.py
+   ```
+
+3. **Setup WiFi** (if needed):
+   ```bash
+   ./setup_wifi.sh
+   ```
+
+## 📁 Scripts Overview
+
+### New Configuration-Based Scripts (Recommended)
+
+#### 1. `deploy_to_pi_config.sh` (Recommended)
+Configuration-based deployment script that uses `pi_config.json` for all settings.
+
+**Usage:**
+```bash
+# Deploy default script (from config)
+./deploy_to_pi_config.sh
+
+# Deploy specific script
+./deploy_to_pi_config.sh eink_pomodoro_circular.py
+```
+
+#### 2. `manage_config.sh`
+Configuration management utility for updating Pi settings and WiFi networks.
+
+**Usage:**
+```bash
+# View current configuration
+./manage_config.sh show
+
+# Update Pi settings
+./manage_config.sh set-ip 192.168.1.100
+./manage_config.sh set-password newpassword
+
+# Manage WiFi networks
+./manage_config.sh add-wifi 'MyWiFi' 'password123' 2 'Home network'
+./manage_config.sh remove-wifi 'OldWiFi'
+./manage_config.sh list-wifi
+
+# Set default deployment script
+./manage_config.sh set-script eink_pomodoro.py
+```
+
+#### 3. `setup_wifi.sh`
+WiFi configuration script with multiple network support.
+
+**Usage:**
+```bash
+# Setup WiFi with all configured networks
+./setup_wifi.sh
+```
+
+### Legacy Scripts
+
+#### 1. `manage_eink_app.sh`
+The original app management script. Still functional but superseded by config-based scripts.
 
 **Usage:**
 ```bash
@@ -22,50 +93,54 @@ The main script for managing e-ink applications. It ensures only one e-ink app r
 - `--app <filename>` - Specify which app to deploy (default: eink_pomodoro.py)
 - `--list-apps` - Show available applications
 
-**Examples:**
-```bash
-# Deploy and run the default app (Pomodoro timer)
-./manage_eink_app.sh run
+#### 2. `deploy_to_pi.sh` & `deploy_to_pi_optimized.sh`
+Original deployment scripts. Use `deploy_to_pi_config.sh` instead.
 
-# Run the ticketing system
-./manage_eink_app.sh --app ticketing_system.py run
+#### 3. `setup_ssh_key.sh`
+SSH key setup script for faster deployments.
 
-# Run the Pomodoro timer
-./manage_eink_app.sh --app eink_pomodoro.py run
+## ⚙️ Configuration System
 
-# Show available apps
-./manage_eink_app.sh --list-apps
+### Configuration File (`pi_config.json`)
 
-# Just stop all e-ink applications
-./manage_eink_app.sh stop
+The central configuration file contains:
 
-# Check what e-ink apps are currently running
-./manage_eink_app.sh list
+```json
+{
+  "pi_connection": {
+    "host": "pi@192.168.1.188",
+    "password": "securityrisk",
+    "base_dir": "Touch_e-Paper_Code",
+    "examples_dir": "Touch_e-Paper_Code/python/examples",
+    "ssh_options": "-o ConnectTimeout=5 -o BatchMode=no -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
+  },
+  "wifi_networks": [
+    {
+      "ssid": "ROOMS BY FATTAL",
+      "password": "ILOVEROOMS",
+      "priority": 1,
+      "description": "Hotel WiFi"
+    }
+  ],
+  "deployment": {
+    "default_script": "ticketing_system.py",
+    "python_dependencies": ["requests", "pillow"]
+  }
+}
 ```
 
-### 2. `deploy_to_pi.sh`
-Basic deployment script that copies the file to Pi and runs it.
+### WiFi Networks
 
-**Usage:**
-```bash
-./deploy_to_pi.sh
-```
+The system comes with these WiFi networks pre-configured:
 
-### 3. `run_on_pi.sh`
-Quick script to run an already deployed application on the Pi.
+1. **ROOMS BY FATTAL** (Priority 1) - Hotel WiFi
+   - Password: `ILOVEROOMS`
 
-**Usage:**
-```bash
-./run_on_pi.sh
-```
+2. **YourHomeWiFi** (Priority 2) - Replace with your home network
+   - Password: `your_home_password`
 
-## Configuration
-
-All scripts are configured for:
-- **Pi Host:** `pi@192.168.1.188`
-- **Password:** `securityrisk`
-- **Remote Directory:** `Touch_e-Paper_Code/python/examples`
-- **Default App:** `eink_pomodoro.py`
+3. **YourPhoneHotspot** (Priority 3) - Replace with your mobile hotspot
+   - Password: `your_hotspot_password`
 
 ## Available Applications
 
