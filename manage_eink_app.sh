@@ -28,16 +28,60 @@ PI_PASSWORD=$(jq -r '.pi_connection.password' "$SCRIPT_DIR/$CONFIG_FILE")
 REMOTE_EXAMPLES_DIR=$(jq -r '.pi_connection.examples_dir' "$SCRIPT_DIR/$CONFIG_FILE")
 SSH_OPTS=$(jq -r '.pi_connection.ssh_options' "$SCRIPT_DIR/$CONFIG_FILE")
 
-# Available applications
-APPS=(
-    "ticketing_system.py"
-    "eink_pomodoro.py"
-    "eink_pomodoro_circular.py"
-)
+# Available applications (discovered dynamically)
+APPS=()
 
 # Default app (can be overridden with --app parameter)
 DEFAULT_APP="eink_pomodoro.py"
 LOCAL_FILE="$DEFAULT_APP"
+
+# Function to discover Python applications in current directory
+discover_apps() {
+    APPS=()
+    for file in *.py; do
+        if [ -f "$file" ]; then
+            APPS+=("$file")
+        fi
+    done
+}
+
+# Function to extract app metadata from Python file
+get_app_metadata() {
+    local app_file="$1"
+    local metadata=""
+    
+    if [ -f "$app_file" ]; then
+        # Look for app metadata in comments (format: # APP_META: description)
+        metadata=$(grep -m 1 "^# APP_META:" "$app_file" 2>/dev/null | sed 's/^# APP_META: *//' | head -1)
+        
+        # If no APP_META found, try to extract from docstring
+        if [ -z "$metadata" ]; then
+            metadata=$(python3 -c "
+try:
+    import ast
+    with open('$app_file', 'r') as f:
+        tree = ast.parse(f.read())
+    docstring = ast.get_docstring(tree)
+    if docstring:
+        # Get first line of docstring
+        print(docstring.split('\n')[0])
+except:
+    pass
+" 2>/dev/null)
+        fi
+        
+        # If still no metadata, check for class/function names that suggest e-ink app
+        if [ -z "$metadata" ]; then
+            if grep -q "EInkApp\|EPD\|eink\|pomodoro\|display" "$app_file" 2>/dev/null; then
+                metadata="E-Ink Application"
+            else
+                metadata="Python Application"
+            fi
+        fi
+    fi
+    
+    echo "$metadata"
+}
 
 # E-ink app identification patterns (add more as needed)
 EINK_APP_PATTERNS=(
@@ -50,15 +94,17 @@ EINK_APP_PATTERNS=(
     "display_"
 )
 
-# Function to show available apps
+# Function to show available apps with metadata
 show_apps() {
-    echo "📱 Available E-ink Applications:"
+    discover_apps
+    echo "📱 Available Python Applications:"
     for i in "${!APPS[@]}"; do
         app="${APPS[$i]}"
+        metadata=$(get_app_metadata "$app")
         if [ "$app" = "$LOCAL_FILE" ]; then
-            echo "  $((i+1)). $app (current)"
+            echo "  $((i+1)). $app (current) - $metadata"
         else
-            echo "  $((i+1)). $app"
+            echo "  $((i+1)). $app - $metadata"
         fi
     done
     echo ""
@@ -87,11 +133,26 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Validate selected app
-if [[ ! " ${APPS[@]} " =~ " ${LOCAL_FILE} " ]]; then
-    echo "❌ Error: '$LOCAL_FILE' is not a valid app"
+# Discover and validate selected app
+discover_apps
+
+# Check if file exists (more important than being in known list)
+if [ ! -f "$LOCAL_FILE" ]; then
+    echo "❌ Error: '$LOCAL_FILE' not found in current directory"
     show_apps
     exit 1
+fi
+
+# Check if it's a Python file
+if [[ ! "$LOCAL_FILE" =~ \.py$ ]]; then
+    echo "⚠️  Warning: '$LOCAL_FILE' is not a Python file (.py)"
+    echo "   Attempting to run anyway..."
+fi
+
+# Show warning if not in discovered apps (shouldn't happen now, but safety check)
+if [[ ! " ${APPS[@]} " =~ " ${LOCAL_FILE} " ]]; then
+    echo "⚠️  Warning: '$LOCAL_FILE' was not auto-discovered as a Python app"
+    echo "   This might indicate the file has issues, but attempting to run anyway..."
 fi
 
 echo "🔧 Managing E-ink Applications on Raspberry Pi..."
