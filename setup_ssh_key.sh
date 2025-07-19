@@ -3,9 +3,27 @@
 # SSH Key Setup Script for Raspberry Pi
 # This script sets up SSH key authentication for faster deployments
 
-# Configuration
-PI_HOST="pi@192.168.1.188"
-PI_PASSWORD="securityrisk"
+# Load configuration
+CONFIG_FILE="pi_config.json"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Check if config file exists
+if [ ! -f "$SCRIPT_DIR/$CONFIG_FILE" ]; then
+    echo "❌ Error: Configuration file $CONFIG_FILE not found in $SCRIPT_DIR"
+    echo "Please ensure the pi_config.json file exists"
+    exit 1
+fi
+
+# Extract configuration using jq (install with: brew install jq)
+if ! command -v jq &> /dev/null; then
+    echo "❌ Error: jq is required but not installed"
+    echo "Please install jq with: brew install jq"
+    exit 1
+fi
+
+# Read configuration
+PI_HOST=$(jq -r '.pi_connection.host' "$SCRIPT_DIR/$CONFIG_FILE")
+PI_PASSWORD=$(jq -r '.pi_connection.password' "$SCRIPT_DIR/$CONFIG_FILE")
 
 # SSH options
 SSH_OPTS="-o ConnectTimeout=5 -o BatchMode=no -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"

@@ -3,10 +3,28 @@
 # Optimized E-ink Application Manager Script
 # Manages e-ink touch screen applications with improved performance
 
-# Configuration
-PI_HOST="pi@192.168.1.188"
-PI_PASSWORD="securityrisk"
-REMOTE_EXAMPLES_DIR="Touch_e-Paper_Code/python/examples"
+# Load configuration
+CONFIG_FILE="pi_config.json"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Check if config file exists
+if [ ! -f "$SCRIPT_DIR/$CONFIG_FILE" ]; then
+    echo "❌ Error: Configuration file $CONFIG_FILE not found in $SCRIPT_DIR"
+    echo "Please ensure the pi_config.json file exists"
+    exit 1
+fi
+
+# Extract configuration using jq (install with: brew install jq)
+if ! command -v jq &> /dev/null; then
+    echo "❌ Error: jq is required but not installed"
+    echo "Please install jq with: brew install jq"
+    exit 1
+fi
+
+# Read configuration
+PI_HOST=$(jq -r '.pi_connection.host' "$SCRIPT_DIR/$CONFIG_FILE")
+PI_PASSWORD=$(jq -r '.pi_connection.password' "$SCRIPT_DIR/$CONFIG_FILE")
+REMOTE_EXAMPLES_DIR=$(jq -r '.pi_connection.examples_dir' "$SCRIPT_DIR/$CONFIG_FILE")
 
 # SSH options for better performance
 SSH_OPTS="-o ConnectTimeout=5 -o BatchMode=no -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
