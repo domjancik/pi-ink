@@ -198,8 +198,8 @@ The scripts automatically install these Python dependencies on the Pi:
 
 ### Manual Commands:
 ```bash
-# Connect to Pi manually
-ssh pi@192.168.1.188
+# Connect to Pi manually (IP from config)
+ssh $(jq -r '.pi_connection.host' pi_config.json)
 
 # Check running processes
 ps aux | grep -E "eink_|ticketing|epd2in13"

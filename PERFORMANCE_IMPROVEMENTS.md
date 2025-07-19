@@ -116,9 +116,9 @@ SSH_OPTS="-o ConnectTimeout=3 -o BatchMode=no -o StrictHostKeyChecking=no -o Use
 ## Troubleshooting
 
 ### If Scripts Are Still Slow
-1. Check network connectivity: `ping 192.168.1.188`
-2. Verify SSH key setup: `ssh pi@192.168.1.188 'exit'`
-3. Check Pi performance: `ssh pi@192.168.1.188 'top'`
+1. Check network connectivity: `ping $(jq -r '.pi_connection.host' pi_config.json | cut -d'@' -f2)`
+2. Verify SSH key setup: `ssh $(jq -r '.pi_connection.host' pi_config.json) 'exit'`
+3. Check Pi performance: `ssh $(jq -r '.pi_connection.host' pi_config.json) 'top'`
 4. Use wired connection instead of WiFi if possible
 
 ### Common Issues
