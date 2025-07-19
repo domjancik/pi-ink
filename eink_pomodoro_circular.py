@@ -1,5 +1,6 @@
 #!/usr/bin/python
 # -*- coding:utf-8 -*-
+# APP_META: Pomodoro Timer (Circular) - Touch-responsive timer with circular progress and display timeout recovery
 import sys
 import os
 import time
@@ -20,7 +21,7 @@ if os.path.exists(libdir):
 from TP_lib import gt1151
 from TP_lib import epd2in13_V4
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 flag_t = 1
 
 class PomodoroTimer:
@@ -227,40 +228,37 @@ def pthread_irq():
     print("thread:exit")
 
 def draw_main_screen(image, draw, font24, font18, font15, timer):
-    """Draw the main pomodoro screen with circular progress"""
+    """Draw the main pomodoro screen with larger circular progress and thin button lines at bottom"""
     # Clear the image (actual dimensions are 250x122)
     draw.rectangle([(0, 0), (250, 122)], fill=255)
     
     # Screen dimensions and margins
     screen_width = 250
     screen_height = 122
-    margin = 10
     screen_center_x = screen_width // 2
     
-    # Title
+    # Title at top
     title_text = "Pomodoro"
-    title_width = draw.textlength(title_text, font=font15)  # Use smaller font
+    title_width = draw.textlength(title_text, font=font18)
     title_x = screen_center_x - title_width // 2
-    draw.text((title_x, 10), title_text, font=font15, fill=0)
+    draw.text((title_x, 5), title_text, font=font18, fill=0)
     
-    # Circular progress indicator - moved up and made smaller
-    center_x, center_y = screen_center_x, 45
-    radius = 25  # Smaller radius
+    # Larger circular progress indicator
+    center_x, center_y = screen_center_x, 50
+    radius = 35  # Much larger radius now that buttons are smaller
     progress_ratio = timer.get_progress_ratio()
     
     draw_simple_circular_progress(draw, center_x, center_y, radius, progress_ratio)
     
     # Time display in the center of the circle
     time_text = timer.get_time_display()
-    # Calculate text position to center it
-    text_width = draw.textlength(time_text, font=font15)
+    text_width = draw.textlength(time_text, font=font18)
     text_x = center_x - text_width // 2
-    text_y = center_y - 8
-    draw.text((text_x, text_y), time_text, font=font15, fill=0)
+    text_y = center_y - 9
+    draw.text((text_x, text_y), time_text, font=font18, fill=0)
     
-    # State display below the circle - abbreviated for space
+    # State and progress info below the circle
     state_text = timer.get_state_display()
-    # Abbreviate long state names to fit
     state_abbreviations = {
         "Ready to Focus": "Ready",
         "Work Session": "Working",
@@ -269,62 +267,58 @@ def draw_main_screen(image, draw, font24, font18, font15, timer):
     }
     state_text = state_abbreviations.get(state_text, state_text)
     
-    state_width = draw.textlength(state_text, font=font15)
-    state_x = screen_center_x - state_width // 2
-    # Ensure text doesn't go off screen
-    state_x = max(margin, min(state_x, screen_width - margin - state_width))
-    draw.text((state_x, 80), state_text, font=font15, fill=0)
+    # Combine state and progress info
+    info_text = f"{state_text} • #{timer.pomodoros_completed}"
+    info_width = draw.textlength(info_text, font=font15)
+    info_x = screen_center_x - info_width // 2
+    draw.text((info_x, 90), info_text, font=font15, fill=0)
     
-    # Progress info - abbreviated
-    progress_text = f"#{timer.pomodoros_completed}"  # Shorter format
-    progress_width = draw.textlength(progress_text, font=font15)
-    progress_x = screen_center_x - progress_width // 2
-    progress_x = max(margin, min(progress_x, screen_width - margin - progress_width))
-    draw.text((progress_x, 100), progress_text, font=font15, fill=0)
-    
-    # Buttons based on current state - more compact layout
-    button_width = 100
-    button_height = 25
-    button_start_x = screen_center_x - button_width // 2
+    # Thin button lines at the bottom - just visual indicators
+    button_line_y = screen_height - 4  # 2px gap from bottom (122 - 2 - 2 = 118)
+    button_line_height = 2
     
     if timer.current_state == "ready":
-        # Start button
-        draw.rectangle([(button_start_x, 130), (button_start_x + button_width, 130 + button_height)], outline=0, width=2)
-        start_text = "Start"
-        start_width = draw.textlength(start_text, font=font15)
-        start_x = screen_center_x - start_width // 2
-        draw.text((start_x, 138), start_text, font=font15, fill=0)
+        # Two button areas: Start (left half) and Reset (right half)
+        mid_x = screen_width // 2
         
-        # Reset button
-        draw.rectangle([(button_start_x, 165), (button_start_x + button_width, 165 + button_height)], outline=0, width=2)
-        reset_text = "Reset"
-        reset_width = draw.textlength(reset_text, font=font15)
-        reset_x = screen_center_x - reset_width // 2
-        draw.text((reset_x, 173), reset_text, font=font15, fill=0)
+        # Start button area (left half) - draw line
+        draw.rectangle([(5, button_line_y), (mid_x - 2, button_line_y + button_line_height)], fill=0)
+        start_text = "START"
+        start_text_width = draw.textlength(start_text, font=font15)
+        start_text_x = (mid_x // 2) - (start_text_width // 2)
+        draw.text((start_text_x, 105), start_text, font=font15, fill=0)
+        
+        # Reset button area (right half) - draw line  
+        draw.rectangle([(mid_x + 2, button_line_y), (screen_width - 5, button_line_y + button_line_height)], fill=0)
+        reset_text = "RESET"
+        reset_text_width = draw.textlength(reset_text, font=font15)
+        reset_text_x = mid_x + (mid_x // 2) - (reset_text_width // 2)
+        draw.text((reset_text_x, 105), reset_text, font=font15, fill=0)
         
     else:
-        # Pause/Resume button
-        pause_text = "Resume" if not timer.is_running else "Pause"
-        draw.rectangle([(button_start_x, 130), (button_start_x + button_width, 130 + button_height)], outline=0, width=2)
-        pause_width = draw.textlength(pause_text, font=font15)
-        pause_x = screen_center_x - pause_width // 2
-        draw.text((pause_x, 138), pause_text, font=font15, fill=0)
+        # Three button areas: Pause/Resume, Skip, Reset
+        third_x = screen_width // 3
         
-        # Skip button
-        draw.rectangle([(button_start_x, 165), (button_start_x + button_width, 165 + button_height)], outline=0, width=2)
-        skip_text = "Skip"
-        skip_width = draw.textlength(skip_text, font=font15)
-        skip_x = screen_center_x - skip_width // 2
-        draw.text((skip_x, 173), skip_text, font=font15, fill=0)
+        # Pause/Resume button area (left third)
+        draw.rectangle([(5, button_line_y), (third_x - 2, button_line_y + button_line_height)], fill=0)
+        pause_text = "RESUME" if not timer.is_running else "PAUSE"
+        pause_text_width = draw.textlength(pause_text, font=font15)
+        pause_text_x = (third_x // 2) - (pause_text_width // 2)
+        draw.text((pause_text_x, 105), pause_text, font=font15, fill=0)
         
-        # Reset button (smaller, at bottom)
-        small_button_width = 80
-        small_button_start_x = screen_center_x - small_button_width // 2
-        draw.rectangle([(small_button_start_x, 200), (small_button_start_x + small_button_width, 200 + button_height)], outline=0, width=1)
-        reset_text = "Reset"
-        reset_width = draw.textlength(reset_text, font=font15)
-        reset_x = screen_center_x - reset_width // 2
-        draw.text((reset_x, 208), reset_text, font=font15, fill=0)
+        # Skip button area (middle third)
+        draw.rectangle([(third_x + 2, button_line_y), (2 * third_x - 2, button_line_y + button_line_height)], fill=0)
+        skip_text = "SKIP"
+        skip_text_width = draw.textlength(skip_text, font=font15)
+        skip_text_x = third_x + (third_x // 2) - (skip_text_width // 2)
+        draw.text((skip_text_x, 105), skip_text, font=font15, fill=0)
+        
+        # Reset button area (right third)
+        draw.rectangle([(2 * third_x + 2, button_line_y), (screen_width - 5, button_line_y + button_line_height)], fill=0)
+        reset_text = "RESET"
+        reset_text_width = draw.textlength(reset_text, font=font15)
+        reset_text_x = 2 * third_x + (third_x // 2) - (reset_text_width // 2)
+        draw.text((reset_text_x, 105), reset_text, font=font15, fill=0)
 
 def draw_celebration_screen(image, draw, font24, font15, timer):
     """Draw celebration screen for completed pomodoro"""
@@ -410,6 +404,8 @@ try:
     last_update = time.time()
     show_celebration = False
     celebration_start_time = 0
+    display_timeout_count = 0
+    last_display_operation = time.time()
     
     logging.info("Pomodoro Timer (Circular) ready. Touch the screen to interact.")
     
@@ -446,12 +442,46 @@ try:
         
         # Handle display refresh logic
         if i > 12 or ReFlag == 1:
-            epd.displayPartial_Wait(epd.getbuffer(image))
+            try:
+                # Try partial refresh first
+                epd.displayPartial_Wait(epd.getbuffer(image))
+                display_timeout_count = 0
+                print("*** Draw Refresh ***")
+            except Exception as e:
+                logging.warning(f"Display refresh failed: {e}")
+                display_timeout_count += 1
+                
+                # If we've had multiple failures, force a full refresh
+                if display_timeout_count >= 3:
+                    try:
+                        logging.info("Forcing full display refresh after timeouts")
+                        epd.init(epd.FULL_UPDATE)
+                        epd.displayPartBaseImage(epd.getbuffer(image))
+                        epd.init(epd.PART_UPDATE)
+                        display_timeout_count = 0
+                        print("*** Full Refresh Recovery ***")
+                    except Exception as e2:
+                        logging.error(f"Full refresh also failed: {e2}")
+                        # Reset display completely
+                        try:
+                            epd.Dev_exit()
+                            time.sleep(1)
+                            epd = epd2in13_V4.EPD()
+                            epd.init(epd.FULL_UPDATE)
+                            epd.displayPartBaseImage(epd.getbuffer(image))
+                            epd.init(epd.PART_UPDATE)
+                            display_timeout_count = 0
+                            print("*** Display Hardware Reset ***")
+                        except Exception as e3:
+                            logging.error(f"Hardware reset failed: {e3}")
+                            # At this point, we might need to restart the app
+                            break
+            
             i = 0
             k = 0
             j += 1
             ReFlag = 0
-            print("*** Draw Refresh ***")
+            last_display_operation = current_time
         elif k > 50000 and i > 0:
             epd.displayPartial(epd.getbuffer(image))
             i = 0
@@ -477,60 +507,59 @@ try:
             i += 1
             GT_Dev.TouchpointFlag = 0
             
-            print(f"Touch detected at ({GT_Dev.X[0]}, {GT_Dev.Y[0]})")
+            # Reduced logging - only show touch coordinates in debug mode
+            if logging.getLogger().level == logging.DEBUG:
+                print(f"Touch at ({GT_Dev.X[0]}, {GT_Dev.Y[0]})")
             
             if not show_celebration and ReFlag == 0:
-                # Calculate button coordinates (matching the drawing code)
-                button_width = 100
-                button_height = 25
-                button_start_x = 61 - button_width // 2  # screen_center_x - button_width // 2
-                button_end_x = button_start_x + button_width
+                # Touch coordinate handling based on actual readouts:
+                # GT_Dev.X[0] is Y position (top to bottom, 0-122)
+                # GT_Dev.Y[0] is X position (left to right, 0-250)
+                # Screen dimensions: 250x122
+                
+                # Extract actual screen coordinates
+                touch_x = GT_Dev.Y[0]  # X position (0=left, 250=right)
+                touch_y = GT_Dev.X[0]  # Y position (0=top, 122=bottom)
+                
+                print(f"Touch at screen coordinates: X={touch_x}, Y={touch_y}")
                 
                 if pomodoro.current_state == "ready":
-                    # Start Work button (130-155)
-                    if (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
-                        GT_Dev.Y[0] > 130 and GT_Dev.Y[0] < 155):
-                        print("Start Work button pressed!")
+                    # Two button areas based on X coordinate:
+                    # Start: X < 125 (left half)
+                    # Reset: X >= 125 (right half)
+                    
+                    if touch_x >= 125:
+                        print("START button pressed!")
                         pomodoro.start_work_session()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
-                    
-                    # Reset button (165-190)
-                    elif (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
-                          GT_Dev.Y[0] > 165 and GT_Dev.Y[0] < 190):
-                        print("Reset button pressed!")
+                    else:
+                        print("RESET button pressed!")
                         pomodoro.reset()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
                         
                 else:  # Timer is running or paused
-                    # Pause/Resume button (130-155)
-                    if (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
-                        GT_Dev.Y[0] > 130 and GT_Dev.Y[0] < 155):
-                        print("Pause/Resume button pressed!")
+                    # Three button areas based on X coordinate:
+                    # Pause/Resume: X >= 167 (right third) - based on readout Y=209
+                    # Skip: X 84-166 (middle third) - based on readout Y=125  
+                    # Reset: X < 84 (left third) - based on readout Y=35
+                    
+                    if touch_x >= 167:
+                        print("PAUSE/RESUME button pressed!")
                         pomodoro.pause_resume()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
-                    
-                    # Skip button (165-190)
-                    elif (GT_Dev.X[0] > button_start_x and GT_Dev.X[0] < button_end_x and 
-                          GT_Dev.Y[0] > 165 and GT_Dev.Y[0] < 190):
-                        print("Skip button pressed!")
+                    elif touch_x >= 84:
+                        print("SKIP button pressed!")
                         pomodoro.skip_session()
                         draw_main_screen(image, draw, font24, font18, font15, pomodoro)
                         ReFlag = 1
-                    
-                    # Reset button (smaller one at bottom) (200-225)
-                    elif True:  # Always check this condition
-                        small_button_width = 80
-                        small_button_start_x = 61 - small_button_width // 2
-                        small_button_end_x = small_button_start_x + small_button_width
-                        if (GT_Dev.X[0] > small_button_start_x and GT_Dev.X[0] < small_button_end_x and 
-                            GT_Dev.Y[0] > 200 and GT_Dev.Y[0] < 225):
-                            print("Reset button pressed!")
-                            pomodoro.reset()
-                            draw_main_screen(image, draw, font24, font18, font15, pomodoro)
-                            ReFlag = 1
+                    else:
+                        print("RESET button pressed!")
+                        pomodoro.reset()
+                        draw_main_screen(image, draw, font24, font18, font15, pomodoro)
+                        ReFlag = 1
                         
             elif show_celebration:
                 # Continue button during celebration
