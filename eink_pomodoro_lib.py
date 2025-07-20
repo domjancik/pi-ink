@@ -219,6 +219,7 @@ class PomodoroScreen(Screen):
         
         if self.button_bar.handle_touch(touch):
             self._update_buttons()  # Refresh buttons after state change
+            self.needs_redraw = True
             return True
         
         return False
@@ -238,7 +239,11 @@ class PomodoroScreen(Screen):
             # Check if we need to update buttons due to state change
             if old_state != self.timer.state:
                 self._update_buttons()
+                self.needs_redraw = True
                 logging.info(f"State changed from {old_state.value} to {self.timer.state.value}")
+            elif old_remaining != self.timer.time_remaining:
+                # Timer updated, request redraw to show new time
+                self.needs_redraw = True
     
     def _start_pressed(self):
         """Handle START button press"""

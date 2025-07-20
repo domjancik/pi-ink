@@ -16,7 +16,7 @@ Key Features:
 
 Hardware Coordinate Mapping:
 - GT_Dev.X[0] = Y position (0=top, 122=bottom)
-- GT_Dev.Y[0] = X position (0=left, 250=right)
+- GT_Dev.Y[0] = X position (0=right, 250=left)
 - Display dimensions: 250x122 pixels
 """
 
@@ -507,8 +507,14 @@ class EInkApp:
                             redraw_requested = True
                 
                 # Redraw if needed
-                if redraw_requested:
+                screen_needs_redraw = (self.current_screen and 
+                                     hasattr(self.screens[self.current_screen], 'needs_redraw') and 
+                                     self.screens[self.current_screen].needs_redraw)
+                
+                if redraw_requested or screen_needs_redraw:
                     self._draw_current_screen()
+                    if screen_needs_redraw:
+                        self.screens[self.current_screen].needs_redraw = False
                     self.display_manager.refresh(self.epd.getbuffer(self.image))
                     redraw_requested = False
                 
@@ -555,8 +561,8 @@ class EInkApp:
         
         # Convert hardware coordinates to screen coordinates
         # GT_Dev.X[0] = Y position (0=top, 122=bottom)  
-        # GT_Dev.Y[0] = X position (0=left, 250=right)
-        touch_x = self.GT_Dev.Y[0]
+        # GT_Dev.Y[0] = X position (0=right, 250=left)
+        touch_x = DISPLAY_WIDTH - self.GT_Dev.Y[0]
         touch_y = self.GT_Dev.X[0]
         
         return TouchEvent(
