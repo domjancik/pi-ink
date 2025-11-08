@@ -35,6 +35,9 @@ APPS=()
 DEFAULT_APP="eink_pomodoro.py"
 LOCAL_FILE="$DEFAULT_APP"
 
+# Scene manager support
+SCENE_MANAGER_FILE="eink_scene_manager.py"
+
 # Function to discover Python applications in current directory
 discover_apps() {
     APPS=()
@@ -88,11 +91,38 @@ EINK_APP_PATTERNS=(
     "ticketing_system.py"
     "eink_pomodoro.py"
     "eink_pomodoro_circular.py"
+    "eink_simon_says.py"
+    "eink_scene_manager.py"
     "eink_"
     "epd2in13"
     "touch_"
     "display_"
 )
+
+# Function to discover library-based apps specifically
+discover_library_apps() {
+    echo "📚 Library-based E-Ink Applications (compatible with Scene Manager):"
+    local count=0
+    for file in *.py; do
+        if [ -f "$file" ] && [ "$file" != "eink_ui_lib.py" ] && [ "$file" != "eink_scene_manager.py" ]; then
+            # Check if file uses the UI library
+            if grep -q "from eink_ui_lib import" "$file" 2>/dev/null; then
+                ((count++))
+                metadata=$(get_app_metadata "$file")
+                echo "  $count. $file - $metadata"
+            fi
+        fi
+    done
+    
+    if [ $count -eq 0 ]; then
+        echo "  No library-based apps found."
+        echo "  Apps must import from 'eink_ui_lib' and have '# APP_META:' comment."
+    else
+        echo ""
+        echo "💡 Tip: Use --scene-manager to run all library apps together!"
+    fi
+    echo ""
+}
 
 # Function to show available apps with metadata
 show_apps() {
@@ -124,6 +154,16 @@ while [[ $# -gt 0 ]]; do
             ;;
         --list-apps)
             show_apps
+            exit 0
+            ;;
+        --scene-manager)
+            LOCAL_FILE="$SCENE_MANAGER_FILE"
+            echo "🎭 Switching to Scene Manager mode"
+            shift
+            ;;
+        --library-apps)
+            echo "📚 Discovering library-based apps for scene manager..."
+            discover_library_apps
             exit 0
             ;;
         *)
@@ -289,14 +329,17 @@ case "${COMMAND:-run}" in
         echo ""
         echo "Options:"
         echo "  --app <filename>  - Specify which app to deploy (default: $DEFAULT_APP)"
+        echo "  --scene-manager   - Run the scene manager (switch between multiple apps)"
         echo "  --list-apps       - Show available applications"
+        echo "  --library-apps    - Show library-based apps (compatible with scene manager)"
         echo ""
         echo "Examples:"
         echo "  $0 run                                      # Run default app ($DEFAULT_APP)"
-        echo "  $0 --app ticketing_system.py run           # Run ticketing system"
-        echo "  $0 --app eink_pomodoro.py run              # Run pomodoro timer"
-        echo "  $0 --app eink_pomodoro_circular.py run     # Run circular pomodoro timer"
-        echo "  $0 --list-apps                             # Show available apps"
+        echo "  $0 --scene-manager run                      # Run scene manager (multi-app mode)"
+        echo "  $0 --app eink_pomodoro_lib.py run          # Run library-based pomodoro"
+        echo "  $0 --app eink_simon_says.py run            # Run Simon Says game"
+        echo "  $0 --list-apps                             # Show all available apps"
+        echo "  $0 --library-apps                          # Show library-compatible apps"
         echo ""
         echo "Current app to deploy: $LOCAL_FILE"
         exit 1
