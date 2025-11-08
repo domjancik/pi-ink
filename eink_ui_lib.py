@@ -214,7 +214,33 @@ class ButtonBar:
             color = 0 if button.enabled else 128
             draw.text((text_x, text_y), button.text, font=font, fill=color)
 
-class CircularProgress:
+class HorizontalProgressBar:
+    """Horizontal progress bar component"""
+    
+    def __init__(self, x: int, y: int, width: int, height: int):
+        self.rect = Rect(x, y, width, height)
+
+    def draw(self, draw: ImageDraw.Draw, progress: float):
+        """Draw the horizontal progress bar, depleting from right"""
+        # Outline
+        draw.rectangle(
+            [
+                (self.rect.x, self.rect.y),
+                (self.rect.x + self.rect.width, self.rect.y + self.rect.height)
+            ],
+            outline=0
+        )
+
+        # Fill
+        fill_width = int(self.rect.width * progress)
+        fill_x = self.rect.x + self.rect.width - fill_width
+        draw.rectangle(
+            [
+                (fill_x, self.rect.y + 1),
+                (fill_x + fill_width, self.rect.y + self.rect.height - 1)
+            ],
+            fill=0
+        )
     """Circular progress indicator component"""
     
     def __init__(self, center_x: int, center_y: int, radius: int, 

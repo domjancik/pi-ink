@@ -22,6 +22,7 @@ from enum import Enum
 from typing import Optional
 
 from eink_ui_lib import (
+    HorizontalProgressBar,
     EInkApp, Screen, TouchEvent, ButtonBar, TextLabel, 
     CircularProgress, DISPLAY_WIDTH, DISPLAY_HEIGHT
 )
@@ -156,7 +157,12 @@ class PomodoroScreen(Screen):
             align="center"
         )
         
-        self.progress_circle = CircularProgress(
+        self.progress_bar = HorizontalProgressBar(
+            x=5,
+            y=15,
+            width=DISPLAY_WIDTH - 10,
+            height=15
+        )
             center_x=DISPLAY_WIDTH // 2,
             center_y=50,
             radius=35,
@@ -170,7 +176,6 @@ class PomodoroScreen(Screen):
             align="center"
         )
         
-        self.status_label = TextLabel(
             x=DISPLAY_WIDTH // 2,
             y=90,
             text="Ready • #0",
@@ -208,9 +213,8 @@ class PomodoroScreen(Screen):
         
         # Draw components
         self.title_label.draw(draw, fonts.get_font(18))
-        self.progress_circle.draw(draw, self.timer.get_progress_ratio())
+        self.progress_bar.draw(draw, 1 - self.timer.get_progress_ratio())
         self.time_label.draw(draw, fonts.get_font(18))
-        self.status_label.draw(draw, fonts.get_font(15))
         self.button_bar.draw(draw, fonts.get_font(15))
     
     def handle_touch(self, touch: TouchEvent) -> bool:
