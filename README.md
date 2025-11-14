@@ -164,6 +164,18 @@ A ticket number management system.
 - Touch interface for taking numbers
 - Processing queue display
 
+### 3. `eink_schema.py`
+A controller interface for schema-lite service.
+
+**Features:**
+- Real-time schema-lite service status monitoring
+- Two toggle buttons for OSC control
+- Slider control with percentage display
+- OSC communication via `/schema/toggle1`, `/schema/toggle2`, `/schema/slider`
+- Clean exit button
+
+**See `EINK_SCHEMA_README.md` for detailed documentation.**
+
 ## E-ink Application Detection
 
 The `manage_eink_app.sh` script identifies e-ink applications using these patterns:
@@ -187,6 +199,7 @@ To add new patterns, edit the `EINK_APP_PATTERNS` array in the script.
 The scripts automatically install these Python dependencies on the Pi:
 - `requests`
 - `pillow`
+- `python-osc` (required for eink_schema.py)
 
 ## Troubleshooting
 
@@ -224,8 +237,14 @@ cd Touch_e-Paper_Code/python/examples
 pi-ink/
 ├── eink_pomodoro.py          # Pomodoro timer app (default)
 ├── ticketing_system.py       # Ticketing system app
+├── eink_schema.py            # Schema-lite controller app
+├── eink_ui_lib.py            # UI library for building apps
 ├── manage_eink_app.sh        # Main management script
+├── deploy_to_pi_config.sh    # Config-based deployment
+├── manage_config.sh          # Configuration management
 ├── deploy_to_pi.sh           # Basic deployment script
 ├── run_on_pi.sh              # Quick run script
-└── README.md                 # This documentation
+├── README.md                 # Main documentation
+├── EINK_SCHEMA_README.md     # Schema controller docs
+└── EINK_UI_LIBRARY_USAGE.md  # UI library docs
 ```
